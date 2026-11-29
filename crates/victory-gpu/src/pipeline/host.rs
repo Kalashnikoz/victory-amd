@@ -1336,7 +1336,7 @@ mod tests {
                 eprintln!("conventional graphics PSO (without depth bounds): {conventional:?}");
                 host.log_messages();
                 // Isolate a DSV-format mismatch from a general graphics PSO failure.
-                let mut no_dsv = desc;
+                let mut no_dsv = desc.clone();
                 no_dsv.DSVFormat = DXGI_FORMAT_UNKNOWN;
                 let no_dsv_result: windows::core::Result<ID3D12PipelineState> =
                     unsafe { host.device.CreateGraphicsPipelineState(&no_dsv) };
