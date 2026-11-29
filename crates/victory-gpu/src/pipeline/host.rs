@@ -1343,7 +1343,7 @@ mod tests {
                 eprintln!("conventional graphics PSO without DSV format: {no_dsv_result:?}");
                 host.log_messages();
                 // Check whether the pixel stage is responsible for E_INVALIDARG.
-                let mut no_pixel = no_dsv;
+                let mut no_pixel = no_dsv.clone();
                 no_pixel.PS = D3D12_SHADER_BYTECODE::default();
                 let no_pixel_result: windows::core::Result<ID3D12PipelineState> =
                     unsafe { host.device.CreateGraphicsPipelineState(&no_pixel) };
