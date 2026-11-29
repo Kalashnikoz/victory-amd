@@ -1349,6 +1349,16 @@ mod tests {
                     unsafe { host.device.CreateGraphicsPipelineState(&no_pixel) };
                 eprintln!("conventional graphics PSO without DSV and pixel shader: {no_pixel_result:?}");
                 host.log_messages();
+                // Compare with Shader Model 6.0 on the same runner.
+                let vs_60 = compile(&dxc, dir.path(), VS, "vs_6_0");
+                let ps_60 = compile(&dxc, dir.path(), PS, "ps_6_0");
+                let mut lower_shader_model = no_dsv.clone();
+                lower_shader_model.VS = code(&vs_60);
+                lower_shader_model.PS = code(&ps_60);
+                let lower_shader_model_result: windows::core::Result<ID3D12PipelineState> =
+                    unsafe { host.device.CreateGraphicsPipelineState(&lower_shader_model) };
+                eprintln!("conventional graphics PSO with Shader Model 6.0: {lower_shader_model_result:?}");
+                host.log_messages();
                 panic!("depth-bounds PSO made: {error}");
             });
         let loaded = super::super::library::LOADED.load(Ordering::Relaxed);
