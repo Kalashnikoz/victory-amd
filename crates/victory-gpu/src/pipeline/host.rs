@@ -1332,7 +1332,7 @@ mod tests {
                 host.log_messages();
                 // Diagnostic only: distinguish a depth-bounds stream failure
                 // from an invalid conventional graphics pipeline on this host.
-                let conventional = unsafe { host.device.CreateGraphicsPipelineState(&desc) };
+                let conventional: windows::core::Result<ID3D12PipelineState> = unsafe { host.device.CreateGraphicsPipelineState(&desc) };
                 eprintln!("conventional graphics PSO (without depth bounds): {conventional:?}");
                 host.log_messages();
                 panic!("depth-bounds PSO made: {error}");
