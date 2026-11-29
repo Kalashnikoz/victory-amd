@@ -1335,6 +1335,20 @@ mod tests {
                 let conventional: windows::core::Result<ID3D12PipelineState> = unsafe { host.device.CreateGraphicsPipelineState(&desc) };
                 eprintln!("conventional graphics PSO (without depth bounds): {conventional:?}");
                 host.log_messages();
+                // Isolate a DSV-format mismatch from a general graphics PSO failure.
+                let mut no_dsv = desc;
+                no_dsv.DSVFormat = DXGI_FORMAT_UNKNOWN;
+                let no_dsv_result: windows::core::Result<ID3D12PipelineState> =
+                    unsafe { host.device.CreateGraphicsPipelineState(&no_dsv) };
+                eprintln!("conventional graphics PSO without DSV format: {no_dsv_result:?}");
+                host.log_messages();
+                // Check whether the pixel stage is responsible for E_INVALIDARG.
+                let mut no_pixel = no_dsv;
+                no_pixel.PS = D3D12_SHADER_BYTECODE::default();
+                let no_pixel_result: windows::core::Result<ID3D12PipelineState> =
+                    unsafe { host.device.CreateGraphicsPipelineState(&no_pixel) };
+                eprintln!("conventional graphics PSO without DSV and pixel shader: {no_pixel_result:?}");
+                host.log_messages();
                 panic!("depth-bounds PSO made: {error}");
             });
         let loaded = super::super::library::LOADED.load(Ordering::Relaxed);
