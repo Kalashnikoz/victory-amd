@@ -1327,7 +1327,40 @@ mod tests {
             &g.describe(),
         );
         let pso = graphics_depth_bounds_pipeline(&host.device, &root, &desc, g.depth1(), &name)
-            .expect("depth-bounds PSO made");
+            .unwrap_or_else(|error| {
+                eprintln!("depth-bounds pipeline-state stream failed: {error}");
+                host.log_messages();
+                // Diagnostic only: distinguish a depth-bounds stream failure
+                // from an invalid conventional graphics pipeline on this host.
+                let conventional: windows::core::Result<ID3D12PipelineState> = unsafe { host.device.CreateGraphicsPipelineState(&desc) };
+                eprintln!("conventional graphics PSO (without depth bounds): {conventional:?}");
+                host.log_messages();
+                // Isolate a DSV-format mismatch from a general graphics PSO failure.
+                let mut no_dsv = desc.clone();
+                no_dsv.DSVFormat = DXGI_FORMAT_UNKNOWN;
+                let no_dsv_result: windows::core::Result<ID3D12PipelineState> =
+                    unsafe { host.device.CreateGraphicsPipelineState(&no_dsv) };
+                eprintln!("conventional graphics PSO without DSV format: {no_dsv_result:?}");
+                host.log_messages();
+                // Check whether the pixel stage is responsible for E_INVALIDARG.
+                let mut no_pixel = no_dsv.clone();
+                no_pixel.PS = D3D12_SHADER_BYTECODE::default();
+                let no_pixel_result: windows::core::Result<ID3D12PipelineState> =
+                    unsafe { host.device.CreateGraphicsPipelineState(&no_pixel) };
+                eprintln!("conventional graphics PSO without DSV and pixel shader: {no_pixel_result:?}");
+                host.log_messages();
+                // Compare with Shader Model 6.0 on the same runner.
+                let vs_60 = compile(&dxc, dir.path(), VS, "vs_6_0");
+                let ps_60 = compile(&dxc, dir.path(), PS, "ps_6_0");
+                let mut lower_shader_model = no_dsv.clone();
+                lower_shader_model.VS = code(&vs_60);
+                lower_shader_model.PS = code(&ps_60);
+                let lower_shader_model_result: windows::core::Result<ID3D12PipelineState> =
+                    unsafe { host.device.CreateGraphicsPipelineState(&lower_shader_model) };
+                eprintln!("conventional graphics PSO with Shader Model 6.0: {lower_shader_model_result:?}");
+                host.log_messages();
+                panic!("depth-bounds PSO made: {error}");
+            });
         let loaded = super::super::library::LOADED.load(Ordering::Relaxed);
         graphics_depth_bounds_pipeline(&host.device, &root, &desc, g.depth1(), &name)
             .expect("depth-bounds PSO made again");
